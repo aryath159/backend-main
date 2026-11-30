@@ -7,13 +7,13 @@ const videoSchema = new Schema({
     // cloudinary
     videoFile:{
         url: { type: String , required : true } ,
-        public_id: { type: String }
+        public_id: { type: String ,  required : true}
     },
 
     // cloudinary
     thumbnail:{
         url: { type: String , required : true } ,
-        public_id: { type: String }
+        public_id: { type: String ,  required : true}
     },
     title :{
         type: String ,
@@ -38,7 +38,9 @@ const videoSchema = new Schema({
     },
     owner:{
         type: Schema.Types.ObjectId ,
-        ref:"User"
+        ref:"User",
+        required:true,
+        index: true
     }
 
 },{timestamps : true})
