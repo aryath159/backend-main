@@ -6,15 +6,20 @@ const commentSchema = new Schema({
 
     content:{
         type: String ,
-        required : true 
+        required : true ,
+        maxlength: 2000,
+        trim :true 
     },
     video:{
         type: Schema.Types.ObjectId ,
-        ref: "Video"
+        ref: "Video",
+        required:true ,
+        index:true
     },
     owner:{
         type: Schema.Types.ObjectId ,
-        ref: "User"
+        ref: "User",
+        required:true 
     }
 
 } , {timestamps:true})
