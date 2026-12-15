@@ -34,9 +34,12 @@ const userSchema = new Schema({
         type:String , // cloudinary url
         required : true
     },
-    coverImage:{
-        type:String , // cloudinary url
+    public_id : {
+        type:String , // cloudinary public_id 
        
+    },
+    coverImage:{
+        type:String , // cloudinary url  
     },
     watchHistory:[
         {

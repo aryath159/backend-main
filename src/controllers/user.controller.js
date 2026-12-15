@@ -3,7 +3,8 @@ import { ApiError } from "../utils/ApiError.js";
 import { User } from "../models/user.models.js";
 import {
     uploadFileOnCloudinary ,
-    removeUploadedFiles
+    removeUploadedFiles,
+    deleteOnCloudinary
 } from "../utils/claudinary.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import jwt from "jsonwebtoken";
@@ -56,6 +57,8 @@ const registerUser = asyncHandler( async (req , res) => {
     // check for user creation
     // return res
 
+    //console.log(req)
+
     try {
         const { fullname , email , password , username } = req.body ;
 
@@ -74,8 +77,16 @@ const registerUser = asyncHandler( async (req , res) => {
             $or : [{ username : normalizedUsername }, { email : normalizedEmail }]
         })
 
+        let a ;
+        if(existedUser?.username === normalizedUsername && existedUser?.email === normalizedEmail )
+        {
+            a = "user already exists with this username and email" ;
+        }
+        else if(existedUser?.email === normalizedEmail) a = "user already exists with this email "
+        else a = "user already exists with this username"
+
         if (existedUser) {
-            throw new ApiError(409 , "user already exists with this username or email")
+            throw new ApiError(409 , `${a}`)
         }
 
         const avatarLocalPath = req.files?.avatar?.[0]?.path ;
@@ -98,7 +109,8 @@ const registerUser = asyncHandler( async (req , res) => {
             coverImage : coverImage?.url || "" ,
             email : normalizedEmail ,
             password ,
-            username : normalizedUsername
+            username : normalizedUsername,
+            public_id: avatar.public_id
         })
 
         const createdUser = await User.findById(user._id).select(
@@ -112,7 +124,11 @@ const registerUser = asyncHandler( async (req , res) => {
         // separate try catch for email 
         const email_msg = `<h1>welcome ${user.username}</h1>` ;
         try {
-            sendEmail({email:user.email , subject: "welcome!" , message: email_msg}) ;
+            await sendEmail({
+                email:user.email , 
+                subject: "welcome!" , 
+                message: email_msg
+            }) ;
         } catch (error) {
             // just log it , no throw error
             console.log("welcome email failed but user registerd" , error)
@@ -180,9 +196,7 @@ const loginUser = asyncHandler( async (req , res) => {
         new ApiResponse(
             200 ,
             {
-                user : loggedInUser ,
-                accessToken ,
-                refreshToken
+                user : loggedInUser 
             },
             "user logged in successfully"
         )
@@ -206,7 +220,15 @@ const logoutUser = asyncHandler(async (req, res) => {
     .status(200)
     .clearCookie("accessToken" , cookieOptions)
     .clearCookie("refreshToken" , cookieOptions)
-    .json(new ApiResponse(200, { username : req.user.username } , "user logged out successfully"))
+    .json(
+        new ApiResponse(
+        200, 
+        { 
+            username : req.user.username 
+        } , 
+        "user logged out successfully"
+         )
+    )
 })
 
 const RefreshAccessToken = asyncHandler(async (req , res) => {
@@ -314,6 +336,8 @@ const userAvatarUpdate = asyncHandler(async (req , res) => {
     if (!avatarLocalPath) {
         throw new ApiError(400 , "Avatar file is missing")
     }
+    // try to get the current url for the avatar , so that we can delete
+    const current_avatar_url = req.user.public_id ;
 
     const avatar = await uploadFileOnCloudinary(avatarLocalPath) ;
 
@@ -321,11 +345,22 @@ const userAvatarUpdate = asyncHandler(async (req , res) => {
         throw new ApiError(400 , "error while uploading avatar")
     }
 
+    // console.log("here i am printing req.user" , req.user) ;
+
+    //delete the priveous image 
+    try {
+        await deleteOnCloudinary(current_avatar_url) ;
+    } catch (error) {
+        console.log("new avatar update successfully but old was was not able to delete") ;
+    }
+
+
     const user = await User.findByIdAndUpdate(
         req.user?._id ,
         {
             $set : {
-                avatar : avatar.url
+                avatar : avatar.url,
+                public_id : avatar.public_id
             }
         },
         {
@@ -444,7 +479,7 @@ const getUserChannelProfile = asyncHandler( async (req , res) => {
 })
 
 const getWatchHistory = asyncHandler(async (req , res) => {
-
+    
     const user = await User.aggregate([
         {
             $match : {

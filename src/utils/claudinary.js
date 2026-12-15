@@ -24,9 +24,12 @@ const removeLocalFile = (localFilePath) => {
 };
 
 // delete every file multer saved for this request (used when validation fails)
+
 const removeUploadedFiles = (req) => {
   const files = [];
+
   if (req.file) files.push(req.file);
+  
   if (Array.isArray(req.files)) files.push(...req.files);
   else if (req.files) Object.values(req.files).forEach((f) => files.push(...f));
 
@@ -35,6 +38,7 @@ const removeUploadedFiles = (req) => {
 
 const uploadFileOnCloudinary = async (localFilePath) => {
   try {
+
     if (!localFilePath) {
       return null;
     }
@@ -49,6 +53,7 @@ const uploadFileOnCloudinary = async (localFilePath) => {
 
     // always hand back the https url
     return { ...resp, url: resp.secure_url || resp.url };
+    
   } catch (error) {
     // remove the temp file even when the upload fails
     removeLocalFile(localFilePath);

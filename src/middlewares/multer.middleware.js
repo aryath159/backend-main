@@ -19,7 +19,37 @@ const storage = multer.diskStorage({
   },
 });
 
+
+const fileFilter = (req , file , cb) =>{
+
+  const allowedimgtypes = ["image/jpeg" , "image/png" , "image/webp"] ;
+  const allowedvidtypes = ["video/mp4" , "video/webm" , "video/quicktime"] ;
+
+
+  if(file.fieldname == "videoFile"){
+
+    if(allowedvidtypes.includes(file.mimetype)){
+      cb(null , true) ;
+    }else{
+       throw new ApiError(401, "Invalid video format. Only MP4, WebM, and MOV are allowed.");
+    }
+
+  }else if(["avatar" ,"coverImage" , "thumbnail"].includes(file.fieldname)){
+
+    if(allowedimgtypes.includes(file.mimetype)){
+      cb(null, true) ;
+    }
+    else {
+      throw new ApiError(401, "Invalid image format. Only JPEG, PNG, and WebP are allowed.");
+    }
+  } else {
+    throw new ApiError(401, `Unexpected file field: ${file.fieldname}`);
+  }
+
+} ;
+
 export const upload = multer({
   storage,
+  fileFilter ,
   limits: { fileSize: 100 * 1024 * 1024 }, // 100 MB (Cloudinary free plan limit)
 });

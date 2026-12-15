@@ -15,10 +15,56 @@ const likeSchema = new Schema({
     },
     likedBy:{
         type: Schema.Types.ObjectId ,
-        ref :"User"
+        ref :"User",
+        required :true 
     },
 
 },{timestamps : true})
+
+
+// exactly one out of theree should ne provided 
+
+likeSchema.pre("validate" , function(next){
+
+    const target = [this.video , this.comment , this.tweet].filter(Boolean) ;
+
+    if(target.length !== 1){
+        this.invalidate(
+            "video",
+            "either their is no target or their are more than 1 target"
+        )
+    }
+
+    next() ;
+
+    
+})
+
+// avoiding duplicate likes 
+
+likeSchema.index({video : 1 , likedBy : 1} , { 
+    unique:true , 
+    partialFilterExpression : {
+        video : { $exists : true}
+    }
+}) ;
+
+likeSchema.index({comment : 1 , likedBy : 1} , { 
+    unique:true , 
+    partialFilterExpression : {
+        comment : { $exists : true}
+    }
+}) ;
+
+likeSchema.index({tweet : 1 , likedBy : 1} , { 
+    unique:true , 
+    partialFilterExpression : {
+        tweet : { $exists : true}
+    }
+}) ;
+
+
+
 
 
 export const Like = mongoose.model("Like" , likeSchema) ;
