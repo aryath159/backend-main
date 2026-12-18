@@ -7,29 +7,32 @@ import { asyncHandler } from "../utils/asyncHandler.js"
 const toggleVideoLike = asyncHandler(async (req , res) => {
     const { videoId } = req.params ;
 
+    console.log("like controller 1") ;
     // the old check was missing the "!", so every valid id was rejected
     if (!isValidObjectId(videoId)) {
         throw new ApiError(400 , "invalid videoId");
     }
-
+    console.log("like controller 2") ;
     const likedAlready = await Like.findOne({
         video : videoId ,
         likedBy : req.user?._id
     })
-
+    console.log("like controller 3") ;
     if (likedAlready) {
+        
         await Like.findByIdAndDelete(likedAlready._id);
 
         return res
         .status(200)
         .json(new ApiResponse(200 , { isLiked : false } , "like removed"));
     }
+    console.log("like controller 4") ;
 
     await Like.create({
         video : videoId ,
         likedBy : req.user?._id
     })
-
+    console.log("like controller 5") ;
     return res
     .status(200)
     .json(new ApiResponse(200 , { isLiked : true } , "video liked")) ;

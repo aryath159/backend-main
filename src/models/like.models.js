@@ -24,7 +24,7 @@ const likeSchema = new Schema({
 
 // exactly one out of theree should ne provided 
 
-likeSchema.pre("validate" , function(next){
+likeSchema.pre("validate" , function(){
 
     const target = [this.video , this.comment , this.tweet].filter(Boolean) ;
 
@@ -35,31 +35,33 @@ likeSchema.pre("validate" , function(next){
         )
     }
 
-    next() ;
+    // next() ;
 
     
 })
 
 // avoiding duplicate likes 
 
-likeSchema.index({video : 1 , likedBy : 1} , { 
-    unique:true , 
-    partialFilterExpression : {
-        video : { $exists : true}
-    }
+likeSchema.index(
+    {video : 1 , likedBy : 1} , 
+    { 
+        unique:true , 
+        partialFilterExpression : {
+            video : { $type: "objectId"}
+        }
 }) ;
 
 likeSchema.index({comment : 1 , likedBy : 1} , { 
     unique:true , 
     partialFilterExpression : {
-        comment : { $exists : true}
+        comment : { $type: "objectId"}
     }
 }) ;
 
 likeSchema.index({tweet : 1 , likedBy : 1} , { 
     unique:true , 
     partialFilterExpression : {
-        tweet : { $exists : true}
+        tweet : { $type: "objectId"}
     }
 }) ;
 
