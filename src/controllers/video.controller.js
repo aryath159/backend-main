@@ -370,6 +370,12 @@ const updateVideo = asyncHandler(async (req, res) => {
     );
 
     if (!updatedVideo) {
+
+        // we should remove the uploaded file on cloudinary - it will eat up space
+        if(thumbnailLocalPath){
+            await deleteOnCloudinary(fieldsToUpdate.thumbnail.public_id)
+        }
+
         throw new ApiError(500, "failed to update video, please try again")
     }
 
@@ -402,20 +408,33 @@ const deleteVideo = asyncHandler(async (req, res) => {
     }
 
     await Video.findByIdAndDelete(video._id);
-
     await deleteOnCloudinary(video.thumbnail?.public_id);
-    await deleteOnCloudinary(video.videoFile?.public_id, "video"); // specify "video" while deleting a video
+    await deleteOnCloudinary(video.videoFile?.public_id, "video"); 
 
     // clean up everything that pointed to this video
+
+    // get all the comments on the video
+    // say we got three commnets document 
     const comments = await Comment.find({ video: videoId }).select("_id");
+
+    // now we need to delete the like documnet which was liked to the video 
+    // and also the like document which was liked on the comments of the video
+    // [viodeid , likedby]
+    // [commentid , likedid]
+
     await Like.deleteMany({
         $or: [
             { video: videoId },
             { comment: { $in: comments.map((c) => c._id) } }
         ]
     })
+
+    // delete the comments documents 
     await Comment.deleteMany({ video: videoId })
+    
     await Playlist.updateMany({ videos: videoId }, { $pull: { videos: videoId } })
+
+    // remove the video from the watch history of the users 
     await User.updateMany({ watchHistory: videoId }, { $pull: { watchHistory: videoId } })
 
     return res
