@@ -27,11 +27,13 @@ const getVideoComments = asyncHandler(async (req , res) => {
 
     const commentsAggregate = Comment.aggregate([
         {
+            // match the video whose comments we want 
             $match : {
                 video : new mongoose.Types.ObjectId(videoId)
             }
         },
         {
+            // get owners of the comments (the one who commented)
             $lookup : {
                 from : "users",
                 localField : "owner",
@@ -39,6 +41,7 @@ const getVideoComments = asyncHandler(async (req , res) => {
                 as : "owner",
                 pipeline : [
                     {
+                        // only get its username , fullname and avatar
                         $project : {
                             username : 1 ,
                             fullname : 1 ,
@@ -49,21 +52,26 @@ const getVideoComments = asyncHandler(async (req , res) => {
             }
         },
         {
+            // get the likes received by each comment 
+
             $lookup : {
                 from : "likes",
-                localField : "_id",
+                localField : "_id", // comment id
                 foreignField : "comment",
                 as : "likes"
             }
         },
         {
             $addFields : {
+                // sum the likes for each comment 
                 likesCount : {
                     $size : "$likes"
                 },
                 owner : {
                     $first : "$owner"
                 },
+                // we need to know which comments are liked by the user who has 
+                // visited that video
                 isLiked : {
                     $cond : {
                         if : { $in : [ viewerId , "$likes.likedBy" ] },
@@ -74,6 +82,7 @@ const getVideoComments = asyncHandler(async (req , res) => {
             }
         },
         {
+            // put newest comment first
             $sort : {
                 createdAt : -1
             }

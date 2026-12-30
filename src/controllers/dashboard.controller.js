@@ -10,17 +10,23 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 const getChannelStats = asyncHandler(async (req , res) => {
     const userId = new mongoose.Types.ObjectId(req.user?._id) ;
 
+    // in the subcription document - we place our channelid as channel to match
+    // and get the count of how many users have subscribed to our channel
     const totalSubscribers = await Subscription.countDocuments({
         channel : userId
     });
 
     const video = await Video.aggregate([
         {
+            // get the videos from video document where we are the 
+            // video owner 
             $match : {
                 owner : userId
             }
         },
         {
+            // get all the documents from the like model where video feild of like document 
+            // is equal to the id of video and put all in likes array
             $lookup : {
                 from : "likes",
                 localField : "_id",
@@ -39,12 +45,16 @@ const getChannelStats = asyncHandler(async (req , res) => {
         {
             $group : {
                 _id : null ,
+                // sum likes across the videos 
                 totalLikes : {
                     $sum : "$totalLikes"
                 },
+
+                // sum veiws across all the videos 
                 totalViews : {
                     $sum : "$totalViews"
                 },
+                // total videos uploaded
                 totalVideos : {
                     $sum : 1
                 }
@@ -79,6 +89,7 @@ const getChannelVideos = asyncHandler(async (req , res) => {
         },
         {
             $sort : {
+                // newest first
                 createdAt : -1
             }
         },
